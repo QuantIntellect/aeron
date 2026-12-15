@@ -587,6 +587,22 @@ public:
         return writeCommand(AERON_COMMAND_REMOVE_DESTINATION, sizeof(aeron_destination_command_t) + cmd->channel_length);
     }
 
+    int removeDestinationById(
+        int64_t client_id,
+        int64_t correlation_id,
+        int64_t publication_registration_id,
+        int64_t destination_registration_id)
+    {
+        auto *cmd = reinterpret_cast<aeron_destination_by_id_command_t *>(m_command_buffer);
+
+        cmd->correlated.client_id = client_id;
+        cmd->correlated.correlation_id = correlation_id;
+        cmd->resource_registration_id = publication_registration_id;
+        cmd->destination_registration_id = destination_registration_id;
+
+        return writeCommand(AERON_COMMAND_REMOVE_DESTINATION_BY_ID, sizeof(aeron_destination_by_id_command_t));
+    }
+
     int closeClient(int64_t client_id)
     {
         auto *cmd = reinterpret_cast<aeron_correlated_command_t *>(m_command_buffer);

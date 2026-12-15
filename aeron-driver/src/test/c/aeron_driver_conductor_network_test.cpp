@@ -1017,6 +1017,31 @@ TEST_F(DriverConductorNetworkTest, shouldBeAbleToAddAndRemoveDestinationToManual
     readAllBroadcastsFromConductor(mock_broadcast_handler);
 }
 
+TEST_F(DriverConductorNetworkTest, shouldFailToRemoveDestinationByIdWithUnknownPublication)
+{
+    int64_t client_id = nextCorrelationId();
+    int64_t pub_id = nextCorrelationId();
+    int64_t add_destination_id = nextCorrelationId();
+    int64_t remove_destination_id = nextCorrelationId();
+    int64_t invalid_pub_id = pub_id + 1000000;
+
+    ASSERT_EQ(addPublication(client_id, pub_id, CHANNEL_MDC_MANUAL, STREAM_ID_1, false), 0);
+    doWorkUntilDone();
+    EXPECT_EQ(aeron_driver_conductor_num_network_publications(&m_conductor.m_conductor), 1u);
+    readAllBroadcastsFromConductor(null_broadcast_handler);
+
+    ASSERT_EQ(addDestination(client_id, add_destination_id, pub_id, CHANNEL_1), 0);
+    doWorkUntilDone();
+    readAllBroadcastsFromConductor(null_broadcast_handler);
+
+    ASSERT_EQ(removeDestinationById(client_id, remove_destination_id, invalid_pub_id, add_destination_id), 0);
+    doWorkUntilDone();
+
+    EXPECT_CALL(m_mockCallbacks, broadcastToClient(AERON_RESPONSE_ON_ERROR, _, _))
+        .With(IsError(remove_destination_id));
+    readAllBroadcastsFromConductor(mock_broadcast_handler);
+}
+
 TEST_F(DriverConductorNetworkTest, shouldFailToAddSubscriptionWithDifferentReliabilityParameter)
 {
     int64_t client_id = nextCorrelationId();

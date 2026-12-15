@@ -3304,7 +3304,7 @@ aeron_rb_read_action_t aeron_driver_conductor_on_command(
 
             correlation_id = command->correlated.correlation_id;
 
-            aeron_driver_conductor_on_remove_receive_send_destination_by_id(conductor, command);
+            result = aeron_driver_conductor_on_remove_receive_send_destination_by_id(conductor, command);
             break;
         }
 
