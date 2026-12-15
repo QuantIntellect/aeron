@@ -1469,6 +1469,33 @@ TEST_F(CSystemTest, shouldNotifyImageGoingUnavailableWhenSubscriptionIsClosed)
     EXPECT_TRUE(on_unavailable_image_called);
 }
 
+TEST_F(CSystemTest, shouldErrorIfSpyRejectsImage)
+{
+    aeron_async_add_publication_t *async_pub = nullptr;
+    aeron_async_add_subscription_t *async_sub = nullptr;
+
+    ASSERT_TRUE(connect());
+    ASSERT_EQ(aeron_async_add_publication(&async_pub, m_aeron, PUB_URI, STREAM_ID), 0);
+    aeron_publication_t *publication = awaitPublicationOrError(async_pub);
+    ASSERT_TRUE(publication) << aeron_errmsg();
+
+    ASSERT_EQ(aeron_async_add_subscription(
+        &async_sub, m_aeron, AERON_SPY_PREFIX PUB_URI, STREAM_ID, nullptr, nullptr, nullptr, nullptr), 0);
+    aeron_subscription_t *subscription = awaitSubscriptionOrError(async_sub);
+    ASSERT_TRUE(subscription) << aeron_errmsg();
+    awaitConnected(subscription);
+
+    aeron_image_t *image = aeron_subscription_image_at_index(subscription, 0);
+    ASSERT_NE(nullptr, image);
+
+    EXPECT_EQ(-1, aeron_image_reject(image, "doesn't matter"));
+    EXPECT_THAT(std::string(aeron_errmsg()), HasSubstr("spies"));
+
+    EXPECT_EQ(aeron_image_release(image), 0);
+    EXPECT_EQ(aeron_publication_close(publication, nullptr, nullptr), 0);
+    EXPECT_EQ(aeron_subscription_close(subscription, nullptr, nullptr), 0);
+}
+
 TEST_F(CSystemTest, shouldSetClientName)
 {
     aeron_context_t *context;

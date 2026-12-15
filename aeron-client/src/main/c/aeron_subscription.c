@@ -745,6 +745,12 @@ int aeron_subscription_try_resolve_channel_endpoint_port(
 int aeron_subscription_reject_image(
     aeron_subscription_t *subscription, int64_t image_correlation_id, int64_t position, const char *reason)
 {
+    if (0 == strncmp(subscription->channel, AERON_SPY_PREFIX, AERON_SPY_PREFIX_LEN))
+    {
+        AERON_SET_ERR(EINVAL, "%s", "spies can not reject images");
+        return -1;
+    }
+
     if (aeron_client_conductor_reject_image(
         subscription->conductor, image_correlation_id, position, reason) < 0)
     {
