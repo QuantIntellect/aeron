@@ -127,6 +127,40 @@ class PublicationTest
     }
 
     @Test
+    void shouldUseOriginalRegistrationIdForDestinationCommands()
+    {
+        final long originalRegistrationId = CORRELATION_ID;
+        final long registrationId = CORRELATION_ID + 1;
+        final ConcurrentPublication publication = new ConcurrentPublication(
+            conductor,
+            CHANNEL,
+            STREAM_ID_1,
+            SESSION_ID_1,
+            publicationLimit,
+            ChannelEndpointStatus.NO_ID_ALLOCATED,
+            logBuffers,
+            originalRegistrationId,
+            registrationId);
+        final String endpointChannel = "aeron:udp?endpoint=localhost:40125";
+        final long destinationRegistrationId = 4000;
+
+        publication.addDestination(endpointChannel);
+        publication.asyncAddDestination(endpointChannel);
+        publication.removeDestination(endpointChannel);
+        publication.asyncRemoveDestination(endpointChannel);
+        publication.removeDestination(destinationRegistrationId);
+        publication.asyncRemoveDestination(destinationRegistrationId);
+
+        verify(conductor).addDestination(originalRegistrationId, endpointChannel);
+        verify(conductor).asyncAddDestination(originalRegistrationId, endpointChannel);
+        verify(conductor).removeDestination(originalRegistrationId, endpointChannel);
+        verify(conductor).asyncRemoveDestination(originalRegistrationId, endpointChannel);
+        verify(conductor).removeDestination(originalRegistrationId, destinationRegistrationId);
+        verify(conductor).asyncRemoveDestination(originalRegistrationId, destinationRegistrationId);
+        verifyNoMoreInteractions(conductor);
+    }
+
+    @Test
     void shouldReportThatPublicationHasNotBeenConnectedYet()
     {
         when(publicationLimit.getVolatile()).thenReturn(0L);
